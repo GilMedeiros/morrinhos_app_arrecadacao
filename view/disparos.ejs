@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!-- <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar Disparos - Sistema PDF</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="/css/styles-fixed.css" rel="stylesheet">
+</head> -->
+<%- include('partials/header') %>
+<body>
+    <!-- Navigation -->
+    <!-- <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="bi bi-file-earmark-pdf me-2"></i>Sistema PDF</a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/"><i class="bi bi-send me-1"></i>Criar Disparo</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/upload"><i class="bi bi-plus-circle me-1"></i>Nova Lista</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/disparos"><i class="bi bi-list-check me-1"></i>Gerenciar Disparos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/configuracoes"><i class="bi bi-gear me-1"></i>Configurações</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav> -->
+<%- include('partials/nav') %>
+    <!-- Main Content -->
+    <div class="container-fluid mt-3">
+        <!-- Header Section -->
+        <div class="text-center mb-4">
+            <div class="d-flex justify-content-center gap-3 align-items-center mb-3">
+                <img src="img/conecta.png" alt="Logo Conecta" style="height: 40px;">
+                <img src="img/morrinhos.png" alt="Logo Morrinhos" style="height: 40px;">
+            </div>
+        </div>
+
+        <!-- Page Header -->
+        <div class="row justify-content-center">
+            <div class="col-lg-11">
+                <div class="card main-card mb-4">
+                    <div class="card-header text-center">
+                        <h2 class="mb-1">
+                            <i class="bi bi-list-check me-2"></i>
+                            Gerenciar Disparos
+                        </h2>
+                        <p class="mb-0 opacity-75">Visualize e gerencie suas listas de disparo criadas</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Queue Control Panel -->
+        <div class="row justify-content-center mb-4">
+            <div class="col-lg-11">
+                <div class="card border-success">
+                    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bi bi-list-task me-2"></i>
+                            Controle da Fila de Disparos
+                        </h5>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-light btn-sm" id="btnStartQueue">
+                                <i class="bi bi-play-fill me-1"></i>Iniciar Fila
+                            </button>
+                            <button class="btn btn-danger btn-sm" id="btnStopQueue">
+                                <i class="bi bi-stop-fill me-1"></i>Parar Fila
+                            </button>
+                            <button class="btn btn-warning btn-sm" onclick="refreshQueueStatus()">
+                                <i class="bi bi-arrow-clockwise me-1"></i>Atualizar
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div id="queueInfo" class="border rounded p-3 bg-light">
+                                    <h6 class="text-success mb-3">Status da Fila</h6>
+                                    <p class="mb-2"><strong>Status:</strong> <span id="queueStatusText" class="badge bg-secondary">Carregando...</span></p>
+                                    <p class="mb-2"><strong>Intervalo:</strong> <span id="queueInterval">20-30 segundos</span></p>
+                                    <p class="mb-0"><strong>Máx. Tentativas:</strong> <span id="queueMaxRetries">3</span></p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div id="queueStats" class="border rounded p-3 bg-light">
+                                    <h6 class="text-info mb-3">Estatísticas</h6>
+                                    <p class="mb-2"><strong>Na Fila:</strong> <span id="filaPendentes" class="badge bg-info">0</span></p>
+                                    <p class="mb-2"><strong>Enviadas:</strong> <span id="filaEnviadas" class="badge bg-success">0</span></p>
+                                    <p class="mb-0"><strong>Erro:</strong> <span id="filaErros" class="badge bg-danger">0</span></p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div id="queueProgress" class="border rounded p-3 bg-light">
+                                    <h6 class="text-warning mb-3">Progresso</h6>
+                                    <div class="mb-2">
+                                        <div class="d-flex justify-content-between">
+                                            <small>Processamento</small>
+                                            <small id="progressPercent">0%</small>
+                                        </div>
+                                        <div class="progress" style="height: 8px;">
+                                            <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+                                    <p class="mb-0 small"><strong>Próximo Envio:</strong> <span id="nextSend">-</span></p>
+                                    <div class="text-center mt-3">
+                                        <a href="/configuracoes" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-gear-fill me-1"></i>Configurações Avançadas
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configuração do Profissional -->
+        <div class="row justify-content-center mb-4">
+            <div class="col-lg-11">
+                <div class="card border-primary">
+                    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">
+                            <i class="bi bi-person-badge me-2"></i>
+                            Configuração do Profissional
+                        </h6>
+                        <small>Nome usado nas mensagens de disparo</small>
+                    </div>
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Nome do Profissional Padrão:</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">
+                                            <i class="bi bi-person-circle"></i>
+                                        </span>
+                                        <input type="text" class="form-control" id="profissionalPadrao" 
+                                               placeholder="Ex: Dr. João Silva" 
+                                               maxlength="100">
+                                        <button class="btn btn-success" type="button" onclick="saveProfissionalPadrao()" 
+                                                title="Salvar nome do profissional">
+                                            <i class="bi bi-check-lg me-1"></i>Salvar
+                                        </button>
+                                    </div>
+                                    <div class="form-text">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Este nome será usado como padrão em todas as mensagens enviadas aos pacientes.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <div class="border rounded p-3 bg-light">
+                                    <h6 class="text-muted mb-2">Nome Atual:</h6>
+                                    <p id="profissionalAtual" class="mb-0 fw-bold text-primary">
+                                        <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                        Carregando...
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters and Stats -->
+        <div class="row justify-content-center mb-4">
+            <div class="col-lg-11">
+                <div class="card">
+                    <div class="card-body p-3">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                    <input type="text" class="form-control" id="searchDisparos" placeholder="Buscar por nome do disparo...">
+                                </div>
+                            </div>
+                            <div class="col-md-6 text-md-end mt-2 mt-md-0">
+                                <div class="btn-group" role="group">
+                                    <input type="radio" class="btn-check" name="statusFilter" id="filterAll" value="all" checked>
+                                    <label class="btn btn-outline-primary btn-sm" for="filterAll">Todos</label>
+                                    
+                                    <input type="radio" class="btn-check" name="statusFilter" id="filterCriado" value="criado">
+                                    <label class="btn btn-outline-secondary btn-sm" for="filterCriado">Criados</label>
+                                    
+                                    <input type="radio" class="btn-check" name="statusFilter" id="filterExecutando" value="executando">
+                                    <label class="btn btn-outline-warning btn-sm" for="filterExecutando">Executando</label>
+                                    
+                                    <input type="radio" class="btn-check" name="statusFilter" id="filterConcluido" value="concluido">
+                                    <label class="btn btn-outline-success btn-sm" for="filterConcluido">Concluídos</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div class="row justify-content-center" id="loadingState">
+            <div class="col-lg-11">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Carregando...</span>
+                    </div>
+                    <p class="mt-3 text-muted">Carregando disparos...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Disparos Grid -->
+        <div class="row justify-content-center d-none" id="disparosContainer">
+            <div class="col-lg-11">
+                <div class="row" id="disparosGrid">
+                    <!-- Disparos will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="row justify-content-center d-none" id="emptyState">
+            <div class="col-lg-6">
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox display-1 text-muted"></i>
+                    <h3 class="mt-3">Nenhum disparo encontrado</h3>
+                    <p class="text-muted">Ainda não há disparos criados no sistema.</p>
+                    <a href="/disparo" class="btn btn-custom">
+                        <i class="bi bi-plus-circle me-2"></i>
+                        Criar Primeiro Disparo
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error State -->
+        <div class="row justify-content-center d-none" id="errorState">
+            <div class="col-lg-6">
+                <div class="result-card result-error text-center">
+                    <i class="bi bi-exclamation-triangle display-4 mb-3"></i>
+                    <h4>Erro ao carregar disparos</h4>
+                    <p id="errorMessage" class="mb-3">Ocorreu um erro ao buscar os disparos.</p>
+                    <button class="btn btn-custom" onclick="loadDisparos()">
+                        <i class="bi bi-arrow-clockwise me-2"></i>
+                        Tentar Novamente
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Detalhes do Disparo -->
+    <div class="modal fade modal-disparo-detalhes" id="modalDetalhesDisparo" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-info-circle me-2"></i>
+                        Detalhes do Disparo - <span id="modalDisparoNome"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Informações Gerais -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-calendar me-1"></i>Data de Criação</h6>
+                            <p id="modalDataCriacao" class="text-muted mb-3">-</p>
+                            
+                            <h6><i class="bi bi-file-text me-1"></i>Descrição</h6>
+                            <p id="modalDescricao" class="text-muted mb-3">-</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-flag me-1"></i>Status</h6>
+                            <p id="modalStatus" class="mb-3">-</p>
+                            
+                            <h6><i class="bi bi-graph-up me-1"></i>Progresso</h6>
+                            <div class="progress mb-2" style="height: 8px;">
+                                <div id="modalProgressBar" class="progress-bar" style="width: 0%"></div>
+                            </div>
+                            <small id="modalProgressText" class="text-muted">0 de 0 processados</small>
+                        </div>
+                    </div>
+
+                    <!-- Lista de Pacientes -->
+                    <h6><i class="bi bi-people me-1"></i>Pacientes Incluídos</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-pacientes">
+                            <thead class="table-light">
+                                <tr>
+                                    <th width="80">ID Sol.</th>
+                                    <th>Paciente</th>
+                                    <th width="120">ID Paciente</th>
+                                    <th>Procedimento</th>
+                                    <th>Profissional</th>
+                                    <th>Classificação</th>
+                                    <th>Status</th>
+                                    <th>Agendamento</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modalListaPacientes">
+                                <!-- Pacientes serão carregados aqui -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="button" class="btn btn-warning" id="btnEditarDisparo">
+                        <i class="bi bi-pencil me-2"></i>
+                        Editar Lista
+                    </button>
+                    <button type="button" class="btn btn-success" id="btnExecutarDisparo">
+                        <i class="bi bi-play-circle me-2"></i>
+                        Executar Disparo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- JavaScript Customizado -->
+    <script>
+        // Estado da aplicação
+        let allDisparos = [];
+        let filteredDisparos = [];
+        let currentDisparo = null;
+
+        // Elementos DOM
+        const loadingState = document.getElementById('loadingState');
+        const disparosContainer = document.getElementById('disparosContainer');
+        const disparosGrid = document.getElementById('disparosGrid');
+        const emptyState = document.getElementById('emptyState');
+        const errorState = document.getElementById('errorState');
+        const errorMessage = document.getElementById('errorMessage');
+        const searchDisparos = document.getElementById('searchDisparos');
+
+        // Inicializar quando a página carregar
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDisparos();
+            setupEventListeners();
+            loadQueueStatus(); // Carregar status da fila
+        });
+
+        // Configurar event listeners
+        function setupEventListeners() {
+            // Busca
+            searchDisparos.addEventListener('input', debounce(filterDisparos, 300));
+            
+            // Filtros de status
+            document.querySelectorAll('input[name="statusFilter"]').forEach(input => {
+                input.addEventListener('change', filterDisparos);
+            });
+            
+            // Event listeners para botões da fila
+            const btnStartQueue = document.getElementById('btnStartQueue');
+            const btnStopQueue = document.getElementById('btnStopQueue');
+            
+            if (btnStartQueue) {
+                btnStartQueue.addEventListener('click', startQueue);
+            }
+            
+            if (btnStopQueue) {
+                btnStopQueue.addEventListener('click', stopQueue);
+            }
+        }
+
+        // Carregar disparos da API
+        async function loadDisparos() {
+            showState('loading');
+            
+            try {
+                const response = await fetch('/api/disparos');
+                
+                if (!response.ok) {
+                    throw new Error(`Erro HTTP: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    allDisparos = data.data;
+                    filteredDisparos = [...allDisparos];
+                    
+                    if (allDisparos.length === 0) {
+                        showState('empty');
+                    } else {
+                        renderDisparos();
+                        showState('disparos');
+                    }
+                } else {
+                    throw new Error(data.message || 'Erro desconhecido');
+                }
+                
+            } catch (error) {
+                console.error('Erro ao carregar disparos:', error);
+                errorMessage.textContent = error.message;
+                showState('error');
+            }
+        }
+
+        // Mostrar diferentes estados da interface
+        function showState(state) {
+            loadingState.classList.add('d-none');
+            disparosContainer.classList.add('d-none');
+            emptyState.classList.add('d-none');
+            errorState.classList.add('d-none');
+            
+            switch (state) {
+                case 'loading':
+                    loadingState.classList.remove('d-none');
+                    break;
+                case 'disparos':
+                    disparosContainer.classList.remove('d-none');
+                    break;
+                case 'empty':
+                    emptyState.classList.remove('d-none');
+                    break;
+                case 'error':
+                    errorState.classList.remove('d-none');
+                    break;
+            }
+        }
+
+        // Renderizar disparos na grade
+        function renderDisparos() {
+            disparosGrid.innerHTML = '';
+            
+            if (filteredDisparos.length === 0) {
+                disparosGrid.innerHTML = `
+                    <div class="col-12">
+                        <div class="text-center py-4">
+                            <i class="bi bi-search display-4 text-muted"></i>
+                            <h5 class="mt-3">Nenhum resultado encontrado</h5>
+                            <p class="text-muted">Tente ajustar os filtros de busca.</p>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            filteredDisparos.forEach(disparo => {
+                const disparoCard = createDisparoCard(disparo);
+                disparosGrid.appendChild(disparoCard);
+            });
+        }
+
+        // Criar card para um disparo
+        function createDisparoCard(disparo) {
+            const col = document.createElement('div');
+            col.className = 'col-md-6 col-lg-4 mb-4';
+            
+            const statusClass = getStatusClass(disparo.status);
+            const statusIcon = getStatusIcon(disparo.status);
+            const statusText = getStatusText(disparo.status);
+            const dataCriacao = new Date(disparo.data_criacao).toLocaleDateString('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            // Calcular progresso
+            const totalSolicitacoes = disparo.total_solicitacoes || 0;
+            const processadas = disparo.solicitacoes_enviadas || 0;
+            const progresso = totalSolicitacoes > 0 ? Math.round((processadas / totalSolicitacoes) * 100) : 0;
+            
+            col.innerHTML = `
+                <div class="card disparo-card h-100">
+                    <div class="card-header bg-white border-bottom">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <h6 class="mb-0 text-truncate" title="${disparo.nome}">${disparo.nome}</h6>
+                            <span class="badge ${statusClass} status-badge ms-2">
+                                <i class="${statusIcon} me-1"></i>
+                                ${statusText}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="card-body">
+                        <div class="disparo-info mb-3">
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <small class="text-muted d-block">Criado em</small>
+                                    <small class="fw-bold">${dataCriacao}</small>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted d-block">Lista Origem</small>
+                                    <small class="fw-bold">${disparo.source_nome}</small>
+                                </div>
+                            </div>
+                            
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <small class="text-muted d-block">Total Pacientes</small>
+                                    <span class="badge bg-primary">${totalSolicitacoes}</span>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted d-block">Processados</small>
+                                    <span class="badge bg-success">${processadas}</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Progress Bar -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <small class="text-muted">Progresso</small>
+                                <small class="fw-bold">${progresso}%</small>
+                            </div>
+                            <div class="progress progress-mini">
+                                <div class="progress-bar ${getProgressBarClass(progresso)}" 
+                                     style="width: ${progresso}%"></div>
+                            </div>
+                        </div>
+                        
+                        ${disparo.descricao ? `
+                            <div class="mb-3">
+                                <small class="text-muted d-block">Descrição</small>
+                                <small class="text-truncate d-block" title="${disparo.descricao}">${disparo.descricao}</small>
+                            </div>
+                        ` : ''}
+                    </div>
+                    
+                    <div class="card-footer bg-white border-top-0">
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-outline-primary btn-action flex-fill" onclick="verDetalhes(${disparo.id})">
+                                <i class="bi bi-eye me-1"></i>
+                                Detalhes
+                            </button>
+                            <button class="btn btn-outline-warning btn-action" onclick="editarDisparo(${disparo.id})" 
+                                    ${disparo.status === 'executando' ? 'disabled' : ''}>
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-success btn-action" onclick="executarDisparo(${disparo.id})"
+                                    ${disparo.status === 'executando' || disparo.status === 'concluido' ? 'disabled' : ''}>
+                                <i class="bi bi-play-circle"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            return col;
+        }
+
+        // Filtrar disparos
+        function filterDisparos() {
+            const searchTerm = searchDisparos.value.toLowerCase();
+            const statusFilter = document.querySelector('input[name="statusFilter"]:checked').value;
+            
+            filteredDisparos = allDisparos.filter(disparo => {
+                const matchesSearch = disparo.nome.toLowerCase().includes(searchTerm) ||
+                                    disparo.source_nome.toLowerCase().includes(searchTerm);
+                const matchesStatus = statusFilter === 'all' || disparo.status === statusFilter;
+                
+                return matchesSearch && matchesStatus;
+            });
+            
+            renderDisparos();
+        }
+
+        // Ver detalhes do disparo
+        async function verDetalhes(disparoId) {
+            try {
+                const response = await fetch(`/api/disparos/${disparoId}`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    console.log('Dados do disparo recebidos:', data.data);
+                    currentDisparo = data.data;
+                    populateModalDetalhes(currentDisparo);
+                    
+                    const modal = new bootstrap.Modal(document.getElementById('modalDetalhesDisparo'));
+                    modal.show();
+                } else {
+                    throw new Error(data.message || 'Erro ao carregar detalhes');
+                }
+            } catch (error) {
+                console.error('Erro ao carregar detalhes:', error);
+                mostrarToast('Erro ao carregar detalhes do disparo: ' + error.message, 'danger');
+            }
+        }
+
+        // Popular modal com detalhes
+        function populateModalDetalhes(disparo) {
+            document.getElementById('modalDisparoNome').textContent = disparo.nome;
+            document.getElementById('modalDataCriacao').textContent = formatarDataHora(disparo.data_criacao);
+            document.getElementById('modalDescricao').textContent = disparo.descricao || 'Sem descrição';
+            
+            // Status
+            const statusBadge = `<span class="badge ${getStatusClass(disparo.status)}">${getStatusText(disparo.status)}</span>`;
+            document.getElementById('modalStatus').innerHTML = statusBadge;
+            
+            // Progresso
+            const total = disparo.total_solicitacoes || 0;
+            const processadas = disparo.solicitacoes_enviadas || 0;
+            const progresso = total > 0 ? Math.round((processadas / total) * 100) : 0;
+            
+            const progressBar = document.getElementById('modalProgressBar');
+            progressBar.style.width = `${progresso}%`;
+            progressBar.className = `progress-bar ${getProgressBarClass(progresso)}`;
+            
+            document.getElementById('modalProgressText').textContent = `${processadas} de ${total} processados`;
+            
+            // Lista de pacientes
+            const tbody = document.getElementById('modalListaPacientes');
+            tbody.innerHTML = '';
+            
+            if (disparo.solicitacoes && disparo.solicitacoes.length > 0) {
+                disparo.solicitacoes.forEach(sol => {
+                    // Debug: log dos dados para verificar estrutura
+                    console.log('Dados da solicitação:', sol);
+                    
+                    // Agendamento - Verificar se existe informação de agendamento no objeto schedule
+                    let agendamentoInfo = '-';
+                    if (sol.schedule && sol.schedule.data_agendamento) {
+                        // Usar a função formatarDataHora para formatar a data do agendamento
+                        const dataFormatada = formatarDataHora(sol.schedule.data_agendamento);
+                        const agendadoPor = sol.schedule.agendado_por || 'Sistema';
+                        agendamentoInfo = `
+                            <div class="text-success">
+                                <small>${dataFormatada}</small><br>
+                                <small class="text-muted">por: ${agendadoPor}</small>
+                            </div>
+                        `;
+                    } else {
+                        agendamentoInfo = `
+                            <div class="text-muted">
+                                <small>Sem informações de agendamento</small>
+                            </div>
+                        `;
+                    }
+                    
+                    // ID Sol. deve ser especificamente a coluna "solicitacao" (varchar)
+                    const idSolicitacao = sol.solicitacao || '-';
+                    
+                    // Determinar ID do paciente - tentar diferentes campos
+                    const idPaciente = sol.identificacao_paciente || '-';
+                    
+                    // Determinar profissional - tentar diferentes campos
+                    const profissional = sol.profissional_solicitante || '-';
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>
+                            <small class="text-muted">${idSolicitacao}</small>
+                        </td>
+                        <td>${sol.paciente || '-'}</td>
+                        <td>
+                            <small class="text-primary font-monospace">${idPaciente}</small>
+                        </td>
+                        <td class="text-truncate" style="max-width: 200px;" title="${sol.procedimento || ''}">${sol.procedimento || '-'}</td>
+                        <td>${profissional}</td>
+                        <td>
+                            <span class="badge badge-classificacao ${getClassificacaoRiscoClass(sol.classificacao_risco)}">
+                                ${sol.classificacao_risco || '-'}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge ${getStatusSolicitacaoClass(sol.status || sol.situacao)}">
+                                ${getStatusSolicitacaoText(sol.status || sol.situacao)}
+                            </span>
+                        </td>
+                        <td>${agendamentoInfo}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">Nenhum paciente encontrado</td></tr>';
+            }
+            
+            // Configurar botões
+            const btnEditar = document.getElementById('btnEditarDisparo');
+            const btnExecutar = document.getElementById('btnExecutarDisparo');
+            
+            btnEditar.disabled = disparo.status === 'executando';
+            btnExecutar.disabled = disparo.status === 'executando' || disparo.status === 'concluido';
+            
+            btnEditar.onclick = () => editarDisparo(disparo.id);
+            btnExecutar.onclick = () => executarDisparo(disparo.id);
+        }
+
+        // Editar disparo
+        function editarDisparo(disparoId) {
+            // Redirecionar para a página de configuração com o ID do disparo
+            window.location.href = `/disparo?edit=${disparoId}`;
+        }
+
+        // Executar disparo
+        async function executarDisparo(disparoId) {
+            if (!confirm('Tem certeza que deseja executar este disparo? Esta ação não pode ser desfeita.')) {
+                return;
+            }
+            
+            try {
+                mostrarToast('Iniciando execução do disparo...', 'info');
+                
+                const response = await fetch(`/api/disparos/${disparoId}/execute`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const estimativa = data.data.estimativa_conclusao;
+                    let message = `Disparo adicionado à fila com sucesso! ${data.data.total_solicitacoes} mensagens serão enviadas.`;
+                    
+                    if (estimativa) {
+                        message += ` Estimativa de conclusão: ${estimativa.estimated_minutes} minutos.`;
+                    }
+                    
+                    mostrarToast(message, 'success');
+                    
+                    // Atualizar status da fila
+                    loadQueueStatus();
+                    
+                    // Fechar modal se estiver aberto
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('modalDetalhesDisparo'));
+                    if (modal) {
+                        modal.hide();
+                    }
+                    
+                    // Recarregar lista
+                    setTimeout(() => {
+                        loadDisparos();
+                    }, 1000);
+                } else {
+                    throw new Error(data.message || 'Erro ao executar disparo');
+                }
+            } catch (error) {
+                console.error('Erro ao executar disparo:', error);
+                mostrarToast('Erro ao executar disparo: ' + error.message, 'danger');
+            }
+        }
+
+        // Funções utilitárias
+        function getStatusClass(status) {
+            switch (status) {
+                case 'criado': return 'bg-secondary';
+                case 'executando': return 'bg-warning';
+                case 'concluido': return 'bg-success';
+                case 'cancelado': return 'bg-dark';
+                case 'erro': return 'bg-danger';
+                case 'agendado': return 'bg-success';
+                case 'rejeitado': return 'bg-danger';
+                case 'reagendar': return 'bg-warning';
+                case 'sem_resposta' : return 'bg-secondary';
+                default: return 'bg-secondary';
+            }
+        }
+
+        function getStatusIcon(status) {
+            switch (status) {
+                case 'criado': return 'bi bi-file-earmark';
+                case 'executando': return 'bi bi-gear-fill';
+                case 'concluido': return 'bi bi-check-circle-fill';
+                case 'cancelado': return 'bi bi-x-circle-fill';
+                case 'erro': return 'bi bi-exclamation-triangle-fill';
+                case 'agendado': return 'bi bi-check-circle-fill';
+                case 'rejeitado': return 'bi bi-x-circle-fill';
+                case 'reagendar': return 'bi bi-x-circle-fill';
+                case 'sem_resposta' : return 'bi bi-x-circle-fill';
+                default: return 'bi bi-question-circle';
+            }
+        }
+
+        function getStatusText(status) {
+            switch (status) {
+                case 'criado': return 'Criado';
+                case 'executando': return 'Executando';
+                case 'concluido': return 'Concluído';
+                case 'cancelado': return 'Cancelado';
+                case 'erro': return 'Erro';
+                case 'agendado': return 'Confirmou';
+                case 'rejeitado': return 'Rejeitado';
+                case 'reagendar': return 'Reagendar';
+                case 'sem_resposta' : return 'Não respondeu';
+                case 'agendado': return 'Agendado';
+                case 'rejeitado': return 'Rejeitado';
+                case 'reagendar': return 'Reagendar';
+                case 'sem_resposta' : return 'Sem resposta';
+                default: return 'Desconhecido';
+            }
+        }
+
+        function getProgressBarClass(percentage) {
+            if (percentage === 100) return 'bg-success';
+            if (percentage >= 75) return 'bg-info';
+            if (percentage >= 25) return 'bg-warning';
+            return 'bg-secondary';
+        }
+
+        function getClassificacaoRiscoClass(classificacao) {
+            if (!classificacao || classificacao === '-') return 'bg-secondary';
+            
+            const classificacaoUpper = classificacao.toUpperCase().trim();
+            
+            switch (classificacaoUpper) {
+                case 'EMERGÊNCIA':
+                case 'EMERGENCIA':
+                    return 'bg-danger';
+                case 'MUITO URGENTE':
+                    return 'bg-warning text-dark';
+                case 'URGENTE':
+                    return 'bg-warning';
+                case 'POUCO URGENTE':
+                    return 'bg-info';
+                case 'NAO URGENTE':
+                case 'NÃO URGENTE':
+                    return 'bg-success';
+                default:
+                    return 'bg-secondary';
+            }
+        }
+
+        function getStatusSolicitacaoClass(status) {
+            switch (status) {
+                case 'pendente': return 'bg-secondary';
+                case 'processando': return 'bg-warning';
+                case 'enviado': return 'bg-primary';
+                case 'erro': return 'bg-danger';
+                case 'cancelado': return 'bg-dark';
+                case 'agendado': return 'bg-success';
+                case 'rejeitado': return 'bg-danger';
+                case 'reagendar': return 'bg-warning';
+                case 'sem_resposta' : return 'bg-secondary';
+                default: return 'bg-secondary';
+            }
+        }
+
+        function getStatusSolicitacaoText(status) {
+            switch (status) {
+                case 'pendente': return 'Pendente';
+                case 'processando': return 'Processando';
+                case 'enviado': return 'Enviado';
+                case 'erro': return 'Erro';
+                case 'cancelado': return 'Cancelado';
+                case 'agendado': return 'Agendado';
+                case 'rejeitado': return 'Rejeitado';
+                case 'reagendar': return 'Reagendar';
+                case 'sem_resposta' : return 'Sem resposta';
+                default: return 'Desconhecido';
+            }
+        }
+
+        // Formatar data e hora para exibição
+        function formatarDataHora(dataISO) {
+            const date = new Date(dataISO);
+            // Formato: DD/MM/AAAA - HH:MM
+            const dia = date.getDate().toString().padStart(2, '0');
+            const mes = (date.getMonth() + 1).toString().padStart(2, '0');
+            const ano = date.getFullYear();
+            const hora = date.getHours().toString().padStart(2, '0');
+            const minuto = date.getMinutes().toString().padStart(2, '0');
+            
+            return `${dia}/${mes}/${ano} - ${hora}:${minuto}`;
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Mostrar toast de notificação
+        function mostrarToast(mensagem, tipo = 'info') {
+            // Remover toast anterior se existir
+            const existingToast = document.getElementById('customToast');
+            if (existingToast) {
+                existingToast.remove();
+            }
+            
+            // Criar toast
+            const toast = document.createElement('div');
+            toast.id = 'customToast';
+            toast.className = `alert alert-${tipo} position-fixed`;
+            toast.style.cssText = `
+                top: 20px;
+                right: 20px;
+                z-index: 9999;
+                min-width: 300px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                animation: slideInRight 0.3s ease-out;
+            `;
+            
+            const iconClass = tipo === 'success' ? 'bi-check-circle-fill' : 
+                             tipo === 'danger' ? 'bi-exclamation-triangle-fill' : 
+                             'bi-info-circle-fill';
+                             
+            toast.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <i class="bi ${iconClass} me-2"></i>
+                    <span>${mensagem}</span>
+                    <button type="button" class="btn-close ms-auto" onclick="this.parentElement.parentElement.remove()"></button>
+                </div>
+            `;
+            
+            document.body.appendChild(toast);
+            
+            // Auto-remover após 5 segundos
+            setTimeout(() => {
+                if (toast && toast.parentNode) {
+                    toast.style.animation = 'slideOutRight 0.3s ease-in';
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, 5000);
+        }
+
+        // ========== FUNÇÕES DE CONTROLE DA FILA ==========
+        
+        // Função de compatibilidade - redireciona para a nova implementação
+        async function loadQueueStatus() {
+            try {
+                const response = await fetch('/api/disparos/queue/status');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    // Usando a nova função
+                    updateQueueStatusUI(data.data);
+                } else {
+                    console.error('Erro ao carregar status da fila:', data.message);
+                }
+            } catch (error) {
+                console.error('Erro ao carregar status da fila:', error);
+            }
+        }
+
+        // Iniciar fila
+        async function startQueue() {
+            try {
+                const response = await fetch('/api/disparos/queue/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    mostrarToast('Fila de disparos iniciada com sucesso!', 'success');
+                    loadQueueStatus();
+                } else {
+                    mostrarToast('Erro ao iniciar fila: ' + data.message, 'danger');
+                }
+            } catch (error) {
+                console.error('Erro ao iniciar fila:', error);
+                mostrarToast('Erro ao iniciar fila: ' + error.message, 'danger');
+            }
+        }
+
+        // Parar fila
+        async function stopQueue() {
+            try {
+                const response = await fetch('/api/disparos/queue/stop', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    mostrarToast('Fila de disparos parada com sucesso!', 'success');
+                    loadQueueStatus();
+                } else {
+                    mostrarToast('Erro ao parar fila: ' + data.message, 'danger');
+                }
+            } catch (error) {
+                console.error('Erro ao parar fila:', error);
+                mostrarToast('Erro ao parar fila: ' + error.message, 'danger');
+            }
+        }
+
+        // ========== FUNÇÕES DE CONFIGURAÇÃO DA FILA ==========
+
+        // Carregar configurações do Typebot
+        async function loadTypebotConfig() {
+            try {
+                addTestLog('📥 Carregando configurações do Webhook...', 'info');
+                
+                const response = await fetch('/api/typebot/config');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const config = data.data;
+                    document.getElementById('typebotUrl').value = config.url || '';
+                    document.getElementById('typebotApiKey').value = config.apiKey || '';
+                    document.getElementById('httpMethod').value = config.httpMethod || 'POST';
+                    document.getElementById('customHeaders').value = config.customHeaders ? JSON.stringify(config.customHeaders, null, 2) : '';
+                    document.getElementById('payloadTemplate').value = config.payloadTemplate || getDefaultPayloadTemplate();
+                    
+                    // Validar template carregado
+                    validatePayloadTemplate();
+                    
+                    addTestLog('✅ Configurações carregadas com sucesso', 'success');
+                    updateApiStatus('online', 'Configurações carregadas');
+                } else {
+                    throw new Error(data.message || 'Erro ao carregar configurações');
+                }
+            } catch (error) {
+                console.error('Erro ao carregar configurações:', error);
+                addTestLog('❌ Erro ao carregar configurações: ' + error.message, 'error');
+                updateApiStatus('offline', 'Erro ao carregar');
+                
+                // Carregar configurações padrão em caso de erro
+                loadDefaultConfig();
+            }
+        }
+
+        // Carregar configurações padrão
+        function loadDefaultConfig() {
+            document.getElementById('typebotUrl').value = 'https://evo.apollocompany.com.br/typebot/start/4363_apollo';
+            document.getElementById('typebotApiKey').value = '8DAE19CC1DC5-430B-A005-5E4CDFEBB17E';
+            document.getElementById('httpMethod').value = 'POST';
+            document.getElementById('customHeaders').value = '';
+            document.getElementById('payloadTemplate').value = getDefaultPayloadTemplate();
+            
+            // Validar template padrão
+            validatePayloadTemplate();
+        }
+
+        // Obter template padrão do payload
+        function getDefaultPayloadTemplate() {
+            return JSON.stringify({
+                phone: "{phone}",
+                name: "{name}",
+                agendamento: "{agendamento}",
+                procedimento: "{procedimento}",
+                test: false
+            }, null, 2);
+        }
+
+        // Carregar template padrão do payload
+        function loadDefaultPayloadTemplate() {
+            const payloadTemplate = document.getElementById('payloadTemplate');
+            payloadTemplate.value = getDefaultPayloadTemplate();
+            
+            // Validar o template carregado
+            validatePayloadTemplate();
+            
+            addTestLog('📄 Template padrão carregado', 'info');
+            mostrarToast('Template padrão carregado!', 'info');
+        }
+
+        // Salvar configurações do Typebot
+        async function saveTypebotConfig() {
+            const url = document.getElementById('typebotUrl').value.trim();
+            const apiKey = document.getElementById('typebotApiKey').value.trim();
+            const httpMethod = document.getElementById('httpMethod').value;
+            const customHeaders = document.getElementById('customHeaders').value.trim();
+            const payloadTemplate = document.getElementById('payloadTemplate').value.trim();
+            
+            if (!url || !apiKey) {
+                mostrarToast('Por favor, preencha a URL e a API Key', 'warning');
+                return;
+            }
+            
+            // Validar headers customizados se preenchidos
+            let parsedHeaders = {};
+            if (customHeaders) {
+                try {
+                    parsedHeaders = JSON.parse(customHeaders);
+                } catch (error) {
+                    mostrarToast('Headers personalizados devem estar em formato JSON válido', 'danger');
+                    return;
+                }
+            }
+            
+            // Validar template do payload se preenchido
+            if (payloadTemplate) {
+                try {
+                    // Criar um template de teste substituindo as variáveis por valores apropriados
+                    let testTemplate = payloadTemplate;
+                    
+                    // Primeiro, tentar fazer parse direto para ver se já é um JSON válido
+                    try {
+                        JSON.parse(testTemplate);
+                        // Se chegou aqui, é um JSON válido sem variáveis
+                    } catch {
+                        // Não é JSON válido ainda, pode ter variáveis - vamos processar
+                        const replacements = [
+                            { pattern: /"\{phone\}"/g, value: '"123456789"' },
+                            { pattern: /\{phone\}/g, value: '"123456789"' },
+                            { pattern: /"\{name\}"/g, value: '"Test Name"' },
+                            { pattern: /\{name\}/g, value: '"Test Name"' },
+                            { pattern: /"\{agendamento\}"/g, value: '"2024-01-01T10:00:00"' },
+                            { pattern: /\{agendamento\}/g, value: '"2024-01-01T10:00:00"' },
+                            { pattern: /"\{procedimento\}"/g, value: '"Test Procedure"' },
+                            { pattern: /\{procedimento\}/g, value: '"Test Procedure"' },
+                            { pattern: /"\{test\}"/g, value: 'false' },
+                            { pattern: /\{test\}/g, value: 'false' }
+                        ];
+
+                        replacements.forEach(({ pattern, value }) => {
+                            testTemplate = testTemplate.replace(pattern, value);
+                        });
+                        
+                        // Tentar fazer parse do JSON processado
+                        JSON.parse(testTemplate);
+                    }
+                } catch (error) {
+                    mostrarToast('Template do payload deve estar em formato JSON válido: ' + error.message, 'danger');
+                    return;
+                }
+            }
+            
+            try {
+                addTestLog('💾 Salvando configurações do Webhook...', 'info');
+                
+                const response = await fetch('/api/typebot/config', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        url: url,
+                        apiKey: apiKey,
+                        httpMethod: httpMethod,
+                        customHeaders: parsedHeaders,
+                        payloadTemplate: payloadTemplate
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    addTestLog('✅ Configurações salvas com sucesso', 'success');
+                    mostrarToast('Configurações do Webhook salvas com sucesso!', 'success');
+                    updateApiStatus('online', 'Configurações salvas');
+                    
+                    // Testar conectividade automaticamente após salvar
+                    setTimeout(() => {
+                        testTypebotConnection();
+                    }, 1000);
+                } else {
+                    throw new Error(data.message || 'Erro ao salvar configurações');
+                }
+            } catch (error) {
+                console.error('Erro ao salvar configurações:', error);
+                addTestLog('❌ Erro ao salvar configurações: ' + error.message, 'error');
+                mostrarToast('Erro ao salvar configurações: ' + error.message, 'danger');
+                updateApiStatus('offline', 'Erro ao salvar');
+            }
+        }
+
+        // Restaurar configurações padrão
+        function resetTypebotConfig() {
+            if (confirm('Tem certeza que deseja restaurar as configurações padrão? As configurações atuais serão perdidas.')) {
+                loadDefaultConfig();
+                addTestLog('🔄 Configurações restauradas para os valores padrão', 'info');
+                mostrarToast('Configurações restauradas. Clique em "Salvar" para confirmar.', 'info');
+            }
+        }
+
+        // Alternar visibilidade da API Key
+        function toggleApiKeyVisibility() {
+            const apiKeyInput = document.getElementById('typebotApiKey');
+            const eyeIcon = document.getElementById('eyeIcon');
+            
+            if (apiKeyInput.type === 'password') {
+                apiKeyInput.type = 'text';
+                eyeIcon.className = 'bi bi-eye-slash';
+            } else {
+                apiKeyInput.type = 'password';
+                eyeIcon.className = 'bi bi-eye';
+            }
+        }
+
+        // Atualizar status da API
+        function updateApiStatus(status, message) {
+            const statusElement = document.getElementById('apiStatus');
+            const lastTestElement = document.getElementById('lastApiTest');
+            const responseTimeElement = document.getElementById('responseTime');
+            
+            if (statusElement) {
+                switch (status) {
+                    case 'online':
+                        statusElement.textContent = 'Online';
+                        statusElement.className = 'badge bg-success';
+                        break;
+                    case 'offline':
+                        statusElement.textContent = 'Offline';
+                        statusElement.className = 'badge bg-danger';
+                        break;
+                    case 'testing':
+                        statusElement.textContent = 'Testando...';
+                        statusElement.className = 'badge bg-warning';
+                        break;
+                    default:
+                        statusElement.textContent = 'Desconhecido';
+                        statusElement.className = 'badge bg-secondary';
+                }
+            }
+            
+            if (lastTestElement) {
+                lastTestElement.textContent = new Date().toLocaleTimeString('pt-BR');
+            }
+            
+            if (message && responseTimeElement) {
+                responseTimeElement.textContent = message;
+            }
+        }
+
+        // Adicionar log de teste
+        function addTestLog(message, type = 'info') {
+            const logsContainer = document.getElementById('testLogs');
+            const timestamp = new Date().toLocaleTimeString('pt-BR');
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = `mb-1 ${getLogClass(type)}`;
+            logEntry.innerHTML = `<small>[${timestamp}] ${message}</small>`;
+            
+            logsContainer.appendChild(logEntry);
+            logsContainer.scrollTop = logsContainer.scrollHeight;
+        }
+
+        // Obter classe CSS para o log
+        function getLogClass(type) {
+            switch (type) {
+                case 'success': return 'text-success';
+                case 'error': return 'text-danger';
+                case 'warning': return 'text-warning';
+                case 'info': return 'text-info';
+                default: return 'text-muted';
+            }
+        }
+
+        // Limpar logs de teste
+        function clearTestLogs() {
+            document.getElementById('testLogs').innerHTML = '<div class="text-muted">Logs limpos. Pronto para novos testes...</div>';
+        }
+
+        // Preencher dados de exemplo
+        function fillTestData() {
+            document.getElementById('testPhone').value = '(21) 98333-0400';
+            document.getElementById('testName').value = 'João Silva';
+            document.getElementById('testProcedimento').value = 'Consulta Cardiológica';
+            
+            // Data para amanhã às 14:00
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            tomorrow.setHours(14, 0, 0, 0);
+            
+            document.getElementById('testAgendamento').value = tomorrow.toISOString().slice(0, 16);
+            
+            addTestLog('📝 Dados de exemplo preenchidos', 'info');
+            
+            // Validar template e mostrar preview com dados de exemplo
+            validatePayloadTemplate();
+            
+            // Mostrar como ficará o payload com dados reais
+            const template = document.getElementById('payloadTemplate').value;
+            if (template) {
+                try {
+                    const exampleVariables = {
+                        phone: '5521983330400',
+                        name: 'João Silva',
+                        agendamento: formatarDataHora(tomorrow),
+                        procedimento: 'Consulta Cardiológica'
+                    };
+                    
+                    // Processar template manualmente para mostrar exemplo
+                    let processedTemplate = template;
+                    Object.keys(exampleVariables).forEach(key => {
+                        const value = exampleVariables[key];
+                        const quotedPattern = new RegExp(`"\\{${key}\\}"`, 'g');
+                        const unquotedPattern = new RegExp(`\\{${key}\\}`, 'g');
+                        
+                        if (processedTemplate.includes(`"{${key}}"`)) {
+                            processedTemplate = processedTemplate.replace(quotedPattern, `"${value}"`);
+                        } else {
+                            processedTemplate = processedTemplate.replace(unquotedPattern, `"${value}"`);
+                        }
+                    });
+                    
+                    const parsed = JSON.parse(processedTemplate);
+                    addTestLog('📋 Exemplo de payload que será enviado:', 'info');
+                    addTestLog(JSON.stringify(parsed, null, 2), 'info');
+                } catch (error) {
+                    addTestLog('⚠️ Erro ao gerar exemplo do payload - verifique o template: ' + error.message, 'warning');
+                }
+            }
+        }
+
+        // Testar conectividade simples
+        async function testTypebotConnection() {
+            const startTime = Date.now();
+            updateApiStatus('testing', 'Testando...');
+            addTestLog('🔍 Iniciando teste de conectividade...', 'info');
+            
+            try {
+                const url = document.getElementById('typebotUrl').value.trim();
+                const apiKey = document.getElementById('typebotApiKey').value.trim();
+                
+                if (!url || !apiKey) {
+                    throw new Error('URL e API Key são obrigatórios');
+                }
+                
+                const response = await fetch('/api/typebot/test-connection', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        url: url,
+                        apiKey: apiKey
+                    })
+                });
+                
+                const data = await response.json();
+                const responseTime = Date.now() - startTime;
+                
+                if (data.status === 'success') {
+                    addTestLog('✅ Conectividade OK - API respondeu corretamente', 'success');
+                    updateApiStatus('online', `${responseTime}ms`);
+                    mostrarToast('Teste de conectividade realizado com sucesso!', 'success');
+                } else {
+                    throw new Error(data.message || 'Falha na conectividade');
+                }
+                
+            } catch (error) {
+                console.error('Erro no teste de conectividade:', error);
+                addTestLog('❌ Erro na conectividade: ' + error.message, 'error');
+                updateApiStatus('offline', 'Erro');
+                mostrarToast('Erro no teste de conectividade: ' + error.message, 'danger');
+            }
+        }
+
+        // Teste manual com dados reais
+        async function testManualMessage() {
+            const phone = document.getElementById('testPhone').value.trim();
+            const name = document.getElementById('testName').value.trim();
+            const procedimento = document.getElementById('testProcedimento').value.trim();
+            const agendamento = document.getElementById('testAgendamento').value;
+            const url = document.getElementById('typebotUrl').value.trim();
+            const apiKey = document.getElementById('typebotApiKey').value.trim();
+            
+            // Validações
+            if (!url || !apiKey) {
+                mostrarToast('Por favor, configure a URL e API Key antes de enviar mensagens', 'warning');
+                return;
+            }
+            
+            if (!phone) {
+                mostrarToast('Por favor, informe o número de telefone', 'warning');
+                return;
+            }
+            
+            if (!name) {
+                mostrarToast('Por favor, informe o nome do paciente', 'warning');
+                return;
+            }
+            
+            if (!procedimento) {
+                mostrarToast('Por favor, informe o procedimento', 'warning');
+                return;
+            }
+            
+            if (!agendamento) {
+                mostrarToast('Por favor, informe a data e hora do agendamento', 'warning');
+                return;
+            }
+            
+            addTestLog(`📤 Enviando mensagem de teste para ${phone}...`, 'info');
+            addTestLog(`👤 Paciente: ${name}`, 'info');
+            addTestLog(`🏥 Procedimento: ${procedimento}`, 'info');
+            addTestLog(`📅 Agendamento: ${formatarDataHora(agendamento)}`, 'info');
+            
+            try {
+                const response = await fetch('/api/typebot/test-message', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        url: url,
+                        apiKey: apiKey,
+                        phone: phone,
+                        variables: {
+                            name: name,
+                            procedimento: procedimento,
+                            agendamento: formatarDataHora(agendamento)
+                        }
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    addTestLog(`✅ Mensagem enviada com sucesso!`, 'success');
+                    addTestLog(`📱 Número formatado: ${data.data.formattedPhone}`, 'info');
+                    if (data.data.response) {
+                        addTestLog(`📋 Resposta da API: ${JSON.stringify(data.data.response, null, 2)}`, 'info');
+                    }
+                    mostrarToast('Mensagem de teste enviada com sucesso!', 'success');
+                } else {
+                    addTestLog(`❌ Erro no envio: ${data.message}`, 'error');
+                    mostrarToast('Erro ao enviar mensagem: ' + data.message, 'danger');
+                }
+                
+            } catch (error) {
+                console.error('Erro ao enviar mensagem:', error);
+                addTestLog(`❌ Erro de conexão: ${error.message}`, 'error');
+                mostrarToast('Erro ao enviar mensagem: ' + error.message, 'danger');
+            }
+        }
+
+        // Preencher dados de exemplo
+        function fillTestData() {
+            document.getElementById('testPhone').value = '(21) 98333-0400';
+            document.getElementById('testName').value = 'João Silva';
+            document.getElementById('testProcedimento').value = 'Consulta Cardiológica';
+            
+            // Data para amanhã às 14:30
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            tomorrow.setHours(14, 30, 0, 0);
+            
+            const year = tomorrow.getFullYear();
+            const month = String(tomorrow.getMonth() + 1).padStart(2, '0');
+            const day = String(tomorrow.getDate()).padStart(2, '0');
+            const hours = String(tomorrow.getHours()).padStart(2, '0');
+            const minutes = String(tomorrow.getMinutes()).padStart(2, '0');
+            
+            document.getElementById('testAgendamento').value = `${year}-${month}-${day}T${hours}:${minutes}`;
+            
+            addTestLog('📋 Dados de exemplo preenchidos', 'info');
+            mostrarToast('Dados de exemplo preenchidos!', 'info');
+        }
+
+        // Alternar visibilidade da API Key
+        function toggleApiKeyVisibility() {
+            const apiKeyInput = document.getElementById('typebotApiKey');
+            const eyeIcon = document.getElementById('eyeIcon');
+            
+            if (apiKeyInput.type === 'password') {
+                apiKeyInput.type = 'text';
+                eyeIcon.className = 'bi bi-eye-slash';
+            } else {
+                apiKeyInput.type = 'password';
+                eyeIcon.className = 'bi bi-eye';
+            }
+        }
+
+        // Adicionar log de teste
+        function addTestLog(message, type = 'info') {
+            const logsContainer = document.getElementById('testLogs');
+            const timestamp = new Date().toLocaleTimeString('pt-BR');
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = `mb-1 ${type === 'error' ? 'text-danger' : type === 'success' ? 'text-success' : 'text-dark'}`;
+            logEntry.innerHTML = `<span class="text-muted">[${timestamp}]</span> ${message}`;
+            
+            logsContainer.appendChild(logEntry);
+            logsContainer.scrollTop = logsContainer.scrollHeight;
+        }
+
+        // Limpar logs de teste
+        function clearTestLogs() {
+            document.getElementById('testLogs').innerHTML = '<div class="text-muted">Logs limpos - pronto para novos testes...</div>';
+        }
+
+        // ========== FUNÇÕES DE CONFIGURAÇÃO DA FILA ==========
+
+        // Validar template do payload em tempo real
+        function validatePayloadTemplate() {
+            const payloadTemplate = document.getElementById('payloadTemplate');
+            const template = payloadTemplate.value.trim();
+            
+            if (!template) {
+                payloadTemplate.classList.remove('is-invalid', 'is-valid');
+                clearPayloadPreview();
+                return true;
+            }
+
+            try {
+                // Primeiro, tentar fazer parse direto para ver se já é um JSON válido
+                try {
+                    const directParse = JSON.parse(template);
+                    // Se chegou aqui, é um JSON válido sem variáveis
+                    payloadTemplate.classList.remove('is-invalid');
+                    payloadTemplate.classList.add('is-valid');
+                    showPayloadPreview(directParse);
+                    addTestLog('✅ Template JSON válido', 'success');
+                    return true;
+                } catch {
+                    // Não é JSON válido ainda, pode ter variáveis
+                }
+
+                // Criar um template de teste substituindo as variáveis por valores apropriados
+                let testTemplate = template;
+                
+                // Substituir variáveis uma por uma de forma mais cuidadosa
+                const replacements = [
+                    { pattern: /"\{phone\}"/g, value: '"123456789"' },
+                    { pattern: /\{phone\}/g, value: '"123456789"' },
+                    { pattern: /"\{name\}"/g, value: '"Test Name"' },
+                    { pattern: /\{name\}/g, value: '"Test Name"' },
+                    { pattern: /"\{agendamento\}"/g, value: '"2024-01-01T10:00:00"' },
+                    { pattern: /\{agendamento\}/g, value: '"2024-01-01T10:00:00"' },
+                    { pattern: /"\{procedimento\}"/g, value: '"Test Procedure"' },
+                    { pattern: /\{procedimento\}/g, value: '"Test Procedure"' },
+                    { pattern: /"\{test\}"/g, value: 'false' },
+                    { pattern: /\{test\}/g, value: 'false' }
+                ];
+
+                replacements.forEach(({ pattern, value }) => {
+                    testTemplate = testTemplate.replace(pattern, value);
+                });
+                
+                // Tentar fazer parse do JSON processado
+                const parsed = JSON.parse(testTemplate);
+                
+                // Se chegou até aqui, o JSON é válido
+                payloadTemplate.classList.remove('is-invalid');
+                payloadTemplate.classList.add('is-valid');
+                
+                // Mostrar preview
+                showPayloadPreview(parsed);
+                addTestLog('✅ Template JSON com variáveis válido', 'success');
+                return true;
+                
+            } catch (error) {
+                payloadTemplate.classList.remove('is-valid');
+                payloadTemplate.classList.add('is-invalid');
+                
+                // Mostrar erro no preview
+                showPayloadPreview({ error: 'JSON inválido: ' + error.message }, true);
+                addTestLog('❌ Template JSON inválido: ' + error.message, 'error');
+                return false;
+            }
+        }
+
+        // Mostrar preview do payload processado
+        function showPayloadPreview(processedPayload, isError = false) {
+            // Adicionar ou atualizar elemento de preview se não existir
+            let previewElement = document.getElementById('payloadPreview');
+            if (!previewElement) {
+                const payloadTemplate = document.getElementById('payloadTemplate');
+                previewElement = document.createElement('div');
+                previewElement.id = 'payloadPreview';
+                previewElement.className = 'mt-2 p-2 border rounded bg-light small';
+                payloadTemplate.parentNode.insertBefore(previewElement, payloadTemplate.nextSibling);
+            }
+
+            if (isError) {
+                previewElement.className = 'mt-2 p-2 border rounded bg-danger text-white small';
+                previewElement.innerHTML = `<strong>❌ Erro:</strong> ${processedPayload.error}`;
+            } else {
+                previewElement.className = 'mt-2 p-2 border rounded bg-success text-white small';
+                previewElement.innerHTML = `
+                    <strong>✅ Preview do payload:</strong><br>
+                    <code style="color: white;">${JSON.stringify(processedPayload, null, 2)}</code>
+                `;
+            }
+        }
+
+        // Limpar preview do payload
+        function clearPayloadPreview() {
+            const previewElement = document.getElementById('payloadPreview');
+            if (previewElement) {
+                previewElement.remove();
+            }
+        }
+
+        // Carregar configurações da fila
+        async function loadQueueConfig() {
+            try {
+                const response = await fetch('/api/disparos/queue/config');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const config = data.data;
+                    
+                    // Preencher campos
+                    document.getElementById('queueMinInterval').value = config.minInterval / 1000;
+                    document.getElementById('queueMaxInterval').value = config.maxInterval / 1000;
+                    document.getElementById('queueMaxRetries').value = config.maxRetries;
+                    document.getElementById('queueBatchSize').value = config.batchSize;
+                    
+                    console.log('Configurações da fila carregadas:', config);
+                } else {
+                    console.error('Erro ao carregar configurações da fila:', data.message);
+                    mostrarToast('Erro ao carregar configurações da fila', 'danger');
+                }
+                
+            } catch (error) {
+                console.error('Erro ao carregar configurações da fila:', error);
+                mostrarToast('Erro ao carregar configurações da fila', 'danger');
+            }
+        }
+
+        // Salvar configurações da fila
+        async function saveQueueConfig() {
+            try {
+                const minInterval = parseInt(document.getElementById('queueMinInterval').value) * 1000;
+                const maxInterval = parseInt(document.getElementById('queueMaxInterval').value) * 1000;
+                const maxRetries = parseInt(document.getElementById('queueMaxRetries').value);
+                const batchSize = parseInt(document.getElementById('queueBatchSize').value);
+
+                // Validações básicas
+                if (minInterval < 5000) {
+                    mostrarToast('Intervalo mínimo deve ser pelo menos 5 segundos', 'danger');
+                    return;
+                }
+
+                if (maxInterval <= minInterval) {
+                    mostrarToast('Intervalo máximo deve ser maior que o mínimo', 'danger');
+                    return;
+                }
+
+                if (maxRetries < 1 || maxRetries > 10) {
+                    mostrarToast('Máximo de tentativas deve estar entre 1 e 10', 'danger');
+                    return;
+                }
+
+                const configData = {
+                    minInterval,
+                    maxInterval,
+                    maxRetries,
+                    batchSize
+                };
+
+                const response = await fetch('/api/disparos/queue/config', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(configData)
+                });
+
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    mostrarToast('Configurações da fila salvas com sucesso!', 'success');
+                    
+                    // Atualizar status da fila após salvar
+                    setTimeout(() => {
+                        loadQueueStatus();
+                    }, 1000);
+                } else {
+                    mostrarToast('Erro ao salvar configurações: ' + data.message, 'danger');
+                }
+                
+            } catch (error) {
+                console.error('Erro ao salvar configurações da fila:', error);
+                mostrarToast('Erro ao salvar configurações da fila', 'danger');
+            }
+        }
+
+        // Restaurar configurações padrão da fila
+        async function resetQueueConfig() {
+            if (!confirm('Tem certeza que deseja restaurar as configurações padrão da fila?')) {
+                return;
+            }
+
+            try {
+                const defaultConfig = {
+                    minInterval: 20000,
+                    maxInterval: 30000,
+                    maxRetries: 3,
+                    batchSize: 1
+                };
+
+                const response = await fetch('/api/disparos/queue/config', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(defaultConfig)
+                });
+
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    // Preencher campos com valores padrão
+                    document.getElementById('queueMinInterval').value = 20;
+                    document.getElementById('queueMaxInterval').value = 30;
+                    document.getElementById('queueMaxRetries').value = 3;
+                    document.getElementById('queueBatchSize').value = 1;
+                    
+                    mostrarToast('Configurações da fila restauradas para os valores padrão!', 'success');
+                    
+                    // Atualizar status da fila
+                    setTimeout(() => {
+                        loadQueueStatus();
+                    }, 1000);
+                } else {
+                    mostrarToast('Erro ao restaurar configurações: ' + data.message, 'danger');
+                }
+                
+            } catch (error) {
+                console.error('Erro ao restaurar configurações da fila:', error);
+                mostrarToast('Erro ao restaurar configurações da fila', 'danger');
+            }
+        }
+
+        // Função para compatibilidade (renomeada)
+        async function testTypebotAPI() {
+            return await testTypebotConnection();
+        }
+
+        // Atualizar status periodicamente
+        setInterval(() => {
+            loadQueueStatus();
+        }, 30000); // A cada 30 segundos
+        
+        // Atualizar manualmente o status da fila
+        function refreshQueueStatus() {
+            loadQueueStatus();
+            mostrarToast('Status da fila atualizado', 'info');
+        }
+        
+        // Esta função foi movida para evitar duplicação
+        
+        // Esta função foi movida para evitar duplicação
+
+        // ========== FUNÇÕES DE CONFIGURAÇÃO DO PROFISSIONAL ==========
+
+        // Carregar configuração do profissional padrão
+        async function loadProfissionalPadrao() {
+            try {
+                const response = await fetch('/api/system/settings/profissional_padrao');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const profissionalNome = data.data.value || 'DR. MÉDICO RESPONSÁVEL';
+                    document.getElementById('profissionalPadrao').value = profissionalNome;
+                    document.getElementById('profissionalAtual').textContent = profissionalNome;
+                } else {
+                    // Se não encontrar a configuração, usar valor padrão
+                    const defaultName = 'DR. MÉDICO RESPONSÁVEL';
+                    document.getElementById('profissionalPadrao').value = defaultName;
+                    document.getElementById('profissionalAtual').textContent = defaultName;
+                }
+            } catch (error) {
+                console.error('Erro ao carregar configuração do profissional:', error);
+                const defaultName = 'DR. MÉDICO RESPONSÁVEL';
+                document.getElementById('profissionalPadrao').value = defaultName;
+                document.getElementById('profissionalAtual').textContent = defaultName;
+            }
+        }
+
+        // Salvar configuração do profissional padrão
+        async function saveProfissionalPadrao() {
+            const profissionalNome = document.getElementById('profissionalPadrao').value.trim();
+            
+            if (!profissionalNome) {
+                mostrarToast('Por favor, informe o nome do profissional', 'warning');
+                return;
+            }
+            
+            // Validar formato básico
+            if (profissionalNome.length < 3) {
+                mostrarToast('Nome do profissional deve ter pelo menos 3 caracteres', 'warning');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/system/settings/profissional_padrao', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        value: profissionalNome.toUpperCase() // Padronizar em maiúsculas
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const nomePadronizado = profissionalNome.toUpperCase();
+                    document.getElementById('profissionalAtual').textContent = nomePadronizado;
+                    document.getElementById('profissionalPadrao').value = nomePadronizado;
+                    
+                    mostrarToast('Nome do profissional salvo com sucesso!', 'success');
+                } else {
+                    throw new Error(data.message || 'Erro ao salvar configuração');
+                }
+            } catch (error) {
+                console.error('Erro ao salvar configuração do profissional:', error);
+                mostrarToast('Erro ao salvar: ' + error.message, 'danger');
+            }
+        }
+
+        // Event listeners para os botões e inicialização de componentes
+        document.addEventListener('DOMContentLoaded', function() {
+            // Configurar os botões de controle da fila
+            const btnStartQueue = document.getElementById('btnStartQueue');
+            const btnStopQueue = document.getElementById('btnStopQueue');
+            
+            if (btnStartQueue) {
+                btnStartQueue.addEventListener('click', startQueue);
+            }
+            
+            if (btnStopQueue) {
+                btnStopQueue.addEventListener('click', stopQueue);
+            }
+            
+            // Carregar status inicial da fila
+            loadQueueStatus();
+            
+            // Carregar configuração do profissional padrão
+            loadProfissionalPadrao();
+            
+            // Inicializar outros componentes
+            testTypebotConnection();
+        });
+    </script>
+</body>
+</html>
